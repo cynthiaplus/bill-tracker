@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d0e10">
+<title>Bill Tracker</title>
+<style>
+:root{
+  --bg:#0d0e10; --lime:#c1f24b; --lav:#b9b4ff; --coral:#ffa08f; --aqua:#7fe0d2;
+  --text:#ffffff; --muted:#c9ccd2; --on-lime:#11140a; --r:20px;
+  --glass:linear-gradient(155deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.04) 55%,rgba(255,255,255,.025) 100%);
+  --glass-border:rgba(255,255,255,.09); --glass-top:rgba(255,255,255,.24);
+  --shadow:0 28px 50px -18px rgba(0,0,0,.75),0 10px 20px -8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.015);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(55vmax 45vmax at 100% 0%,rgba(77,107,28,.85) 0%,rgba(77,107,28,.28) 40%,transparent 70%),
+  radial-gradient(55vmax 45vmax at 0% 100%,rgba(75,67,148,.85) 0%,rgba(75,67,148,.28) 40%,transparent 70%),var(--bg)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px;border-radius:10px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.glass{background:var(--glass);border:1px solid var(--glass-border);border-top-color:var(--glass-top);border-radius:var(--r);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
+
+/* layout */
+.app{display:grid;grid-template-columns:96px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:16px;margin:16px 0 16px 16px;height:calc(100vh - 32px);width:68px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;border-radius:26px}
+.logo{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(160deg,#e0ff8a,#c1f24b 50%,#93c727);color:var(--on-lime);box-shadow:0 8px 20px -6px rgba(193,242,75,.6),inset 0 1px 0 rgba(255,255,255,.7);margin-bottom:10px}
+.nav-btn{width:46px;height:46px;border-radius:15px;border:1px solid transparent;background:transparent;color:var(--muted);display:grid;place-items:center;transition:background .2s,color .2s,transform .15s var(--ease)}
+.nav-btn:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-btn[aria-current="page"]{background:linear-gradient(160deg,#e0ff8a,#c1f24b 55%,#a5d935);color:var(--on-lime);box-shadow:0 8px 18px -6px rgba(193,242,75,.55),inset 0 1px 0 rgba(255,255,255,.7)}
+.sidebar .spacer{flex:1}
+main{padding:26px 34px 48px 18px;max-width:1280px;width:100%;outline:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.hello{margin:0;color:var(--muted);font-size:14px}
+h1{margin:2px 0 0;font-size:28px;letter-spacing:-.02em;font-weight:750}
+.top-actions{display:flex;gap:10px;align-items:center}
+.period-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.date-nav{display:flex;align-items:center;gap:6px}
+.date-label{min-width:150px;text-align:center;font-weight:650}
+.icon-btn{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;padding:0}
+.icon-btn:hover{border-top-color:rgba(255,255,255,.35)}
+.icon-btn.small{width:34px;height:34px;border-radius:11px}
+.mobile-only{display:none}
+
+/* pills */
+.pills{display:inline-flex;padding:4px;border-radius:999px;gap:2px}
+.pills button{border:0;background:transparent;color:var(--muted);padding:8px 18px;border-radius:999px;font-weight:650;transition:color .2s,background .25s var(--ease),box-shadow .25s}
+.pills button:hover{color:#fff}
+.pills button[aria-pressed="true"]{background:linear-gradient(180deg,#d8ff7a,#c1f24b 55%,#a9dc38);color:var(--on-lime);box-shadow:0 3px 0 #77a31c,0 8px 16px -6px rgba(193,242,75,.55),inset 0 1px 0 rgba(255,255,255,.7)}
+
+/* buttons */
+.btn-lime{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:11px 18px;font-weight:750;color:var(--on-lime);background:linear-gradient(180deg,#dcff80 0%,#c1f24b 55%,#a6da36 100%);box-shadow:0 4px 0 #6f9a17,0 12px 22px -8px rgba(193,242,75,.6),inset 0 1px 0 rgba(255,255,255,.75);transition:transform .12s var(--ease),box-shadow .12s var(--ease),filter .2s}
+.btn-lime:hover{filter:brightness(1.05)}
+.btn-lime:active{transform:translateY(3px);box-shadow:0 1px 0 #6f9a17,0 5px 12px -6px rgba(193,242,75,.5),inset 0 1px 0 rgba(255,255,255,.6)}
+.btn-glass{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:10px 16px;font-weight:650;color:#fff;transition:transform .12s var(--ease)}
+.btn-glass:active{transform:translateY(2px)}
+.btn-danger{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:11px 18px;font-weight:750;color:#2a0d08;background:linear-gradient(180deg,#ffc2b6,#ffa08f 55%,#f07e6a);box-shadow:0 4px 0 #b4503f,0 12px 22px -8px rgba(255,160,143,.5),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .12s var(--ease),box-shadow .12s}
+.btn-danger:active{transform:translateY(3px);box-shadow:0 1px 0 #b4503f}
+button:disabled{opacity:.55;cursor:not-allowed}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:26px 30px 28px;color:var(--on-lime);
+  background:linear-gradient(160deg,#e0ff8a 0%,#c1f24b 48%,#93c727 100%);
+  box-shadow:0 34px 60px -22px rgba(193,242,75,.55),0 0 70px -10px rgba(193,242,75,.28),0 16px 30px -12px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.7),inset 0 -10px 24px rgba(70,100,0,.28);margin-bottom:18px}
+.hero::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 70% at 30% 0%,rgba(255,255,255,.5) 0%,rgba(255,255,255,.18) 45%,rgba(255,255,255,0) 75%);pointer-events:none}
+.hero::after{content:"";position:absolute;right:-60px;bottom:-90px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),rgba(255,255,255,0) 60%);border:1px solid rgba(255,255,255,.35);pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.chip-dark{display:inline-flex;align-items:center;gap:8px;background:rgba(17,20,10,.88);color:var(--lime);padding:6px 12px;border-radius:999px;font-weight:700;font-size:13px}
+.hero-label{font-weight:750;font-size:17px;margin:16px 0 0}
+.big{font-size:clamp(46px,7.6vw,96px);font-weight:820;letter-spacing:-.045em;line-height:1.02;font-variant-numeric:tabular-nums;margin:2px 0 14px;word-break:break-word}
+.hero-sub{display:flex;flex-wrap:wrap;gap:10px}
+.hero-pill{background:rgba(17,20,10,.1);border:1px solid rgba(17,20,10,.14);padding:7px 14px;border-radius:999px;font-weight:650;font-size:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+
+/* cards */
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.card{padding:20px 22px;min-width:0}
+.card h3{margin:0;font-size:15px;font-weight:650;color:var(--muted);display:flex;align-items:center;gap:8px}
+.card-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.num{font-size:30px;font-weight:800;letter-spacing:-.03em;margin:10px 0 12px;font-variant-numeric:tabular-nums;word-break:break-word}
+.num.lime{color:var(--lime)} .num.coral{color:var(--coral)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.split div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:9px 12px;min-width:0}
+.split small,.kv small{display:block;color:var(--muted);font-size:12.5px}
+.split b{font-variant-numeric:tabular-nums;word-break:break-word}
+.muted{color:var(--muted)}
+.tiny{font-size:12.5px;color:var(--muted)}
+.year-rows{display:grid;gap:10px;margin-top:12px}
+.year-row{border-radius:14px;padding:10px 12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
+.year-row.proj{background:rgba(185,180,255,.08);border-color:rgba(185,180,255,.2)}
+.year-row .lbl{font-size:12.5px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+.year-row .lbl span{color:var(--lime)} .year-row.proj .lbl span{color:var(--lav)}
+.year-row .val{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.year-row .det{font-size:12.5px;color:var(--muted)}
+.charts{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px}
+.chart-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart-labels{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);padding:0 4px;margin-top:4px}
+.bars{display:grid;gap:16px;margin-top:12px}
+.bar-top{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:7px}
+.bar-top span:first-child{display:flex;align-items:center;gap:8px;min-width:0}
+.bar-top b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.track{height:14px;border-radius:999px;background:rgba(0,0,0,.35);box-shadow:inset 0 2px 4px rgba(0,0,0,.55),inset 0 -1px 0 rgba(255,255,255,.06);overflow:hidden}
+.fill{height:100%;border-radius:999px;position:relative;box-shadow:0 0 14px -2px var(--c),inset 0 -3px 5px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.55);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#fff) 0%,var(--c) 45%,color-mix(in srgb,var(--c) 75%,#000) 100%);transform-origin:left;animation:grow .7s var(--ease) both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.line-path{stroke-dasharray:2400;stroke-dashoffset:0;animation:draw 1.1s var(--ease) both}
+@keyframes draw{from{stroke-dashoffset:2400}to{stroke-dashoffset:0}}
+
+/* lists */
+.summary-strip{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.summary-strip .card{flex:1 1 180px;padding:14px 18px}
+.summary-strip .num{font-size:24px;margin:4px 0 0}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 14px;border-radius:18px}
+.row-ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:var(--c,#fff);background:color-mix(in srgb,var(--c,#fff) 14%,transparent);border:1px solid color-mix(in srgb,var(--c,#fff) 28%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.row-main{min-width:0}
+.row-main b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-main small{color:var(--muted);font-size:12.5px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:var(--muted)}
+.badge svg.ic{width:12px;height:12px}
+.row-amt{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row-amt.inc{color:var(--lime)} .row-amt.exp{color:var(--coral)}
+.row-actions{display:flex;gap:6px}
+.photo-flag{color:var(--aqua)}
+
+/* empty */
+.empty{text-align:center;padding:40px 24px;display:grid;justify-items:center;gap:10px}
+.empty svg.art{width:120px;height:120px}
+.empty h3{margin:4px 0 0;font-size:19px;color:#fff}
+.empty p{margin:0 0 6px;color:var(--muted);max-width:380px}
+
+/* photos page */
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:18px;padding:14px 16px}
+.filters label{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.photo-card{padding:10px;text-align:left;display:grid;gap:10px;transition:transform .25s var(--ease),box-shadow .25s;color:#fff}
+.photo-card:hover{transform:translateY(-4px)}
+.photo-card .thumb{aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.photo-card img{width:100%;height:100%;object-fit:cover;display:block}
+.pc-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:0 4px 4px}
+.pc-meta b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-meta .amt{color:var(--coral);font-weight:800;font-variant-numeric:tabular-nums}
+.pc-meta small{grid-column:1/-1;color:var(--muted);font-size:12.5px}
+
+/* settings */
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.stack{display:grid;gap:14px}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px}
+
+/* forms */
+.field{display:grid;gap:6px}
+.field>span{font-size:13px;color:var(--muted);font-weight:600}
+.input,select.input{width:100%;padding:11px 13px;border-radius:13px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 2px 4px rgba(0,0,0,.35);color:#fff;outline:none;transition:border-color .2s,box-shadow .2s}
+.input:focus{border-color:var(--lime);box-shadow:inset 0 2px 4px rgba(0,0,0,.35),0 0 0 3px rgba(193,242,75,.18)}
+select.input option{background:#1a1c20;color:#fff}
+.input[aria-invalid="true"]{border-color:var(--coral)}
+.money-input{position:relative}
+.money-input .sym{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:650;pointer-events:none}
+.money-input .input{padding-left:calc(18px + var(--symw,1ch))}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);gap:4px}
+.seg button{border:0;background:transparent;color:var(--muted);padding:8px 10px;border-radius:10px;font-weight:650;display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.seg button[aria-pressed="true"]{background:linear-gradient(180deg,#d8ff7a,#c1f24b 55%,#a9dc38);color:var(--on-lime);box-shadow:0 2px 0 #77a31c,inset 0 1px 0 rgba(255,255,255,.7)}
+.err{color:var(--coral);font-size:13px;min-height:0}
+.err:empty{display:none}
+.cat-row:has(#customWrap[style*="none"]){grid-template-columns:1fr}
+.thumbs{display:flex;flex-wrap:wrap;gap:10px}
+.thumb-item{position:relative;width:84px;height:84px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 16px -8px rgba(0,0,0,.6)}
+.thumb-item img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb-item button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(13,14,16,.8);color:#fff;display:grid;place-items:center;padding:0}
+.thumb-item button svg.ic{width:14px;height:14px}
+.thumb-item.busy{display:grid;place-items:center;color:var(--muted);font-size:12px;background:rgba(255,255,255,.05)}
+.note{font-size:12.5px;color:var(--muted);background:rgba(127,224,210,.08);border:1px solid rgba(127,224,210,.2);border-radius:12px;padding:8px 12px}
+
+/* modal */
+.modal-backdrop{position:fixed;inset:0;z-index:50;background:rgba(5,6,8,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px;animation:fade .2s ease both}
+.modal{width:min(560px,100%);max-height:calc(100vh - 40px);overflow:auto;padding:22px;background:linear-gradient(155deg,rgba(40,43,48,.92),rgba(22,24,28,.94));animation:pop .25s var(--ease) both}
+.modal.small{width:min(420px,100%)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.modal-head h2{margin:0;font-size:20px}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap}
+.viewer{width:min(1100px,100%);padding:16px}
+.viewer-img{display:grid;place-items:center;background:rgba(0,0,0,.45);border-radius:14px;overflow:auto;max-height:calc(100vh - 220px)}
+.viewer-img img{max-width:100%;max-height:calc(100vh - 220px);display:block}
+.viewer-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.page-enter{animation:rise .35s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* toasts */
+#toasts{position:fixed;right:20px;bottom:20px;z-index:80;display:grid;gap:10px;max-width:min(380px,calc(100vw - 40px))}
+.toast{padding:12px 16px;border-radius:14px;font-weight:600;font-size:14px;background:linear-gradient(155deg,rgba(45,48,54,.96),rgba(26,28,32,.97));border:1px solid rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.25);box-shadow:var(--shadow);animation:pop .25s var(--ease) both;display:flex;gap:10px;align-items:flex-start}
+.toast.error{border-color:rgba(255,160,143,.5);color:#ffd2c9}
+.toast.ok{border-color:rgba(193,242,75,.45)}
+
+/* bottom nav (phone) */
+.bottomnav{display:none}
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .sidebar{display:none}
+  main{padding:18px 16px 130px}
+  .mobile-only{display:grid}
+  .desktop-only{display:none}
+  h1{font-size:24px}
+  .cards3,.charts,.settings-grid{grid-template-columns:minmax(0,1fr)}
+  .hero{padding:22px 22px 24px;border-radius:24px}
+  .period-bar{flex-direction:column;align-items:stretch}
+  .pills{align-self:center}
+  .date-nav{justify-content:space-between}
+  .bottomnav{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;height:70px;padding:0 6px;border-radius:28px;background:linear-gradient(155deg,rgba(40,43,48,.82),rgba(20,22,26,.86))}
+  .bn-btn{border:0;background:transparent;color:var(--muted);display:grid;justify-items:center;gap:3px;font-size:11px;font-weight:600;padding:6px 0;border-radius:16px}
+  .bn-btn[aria-current="page"]{color:var(--lime)}
+  .bn-btn[aria-current="page"] svg.ic{filter:drop-shadow(0 0 6px rgba(193,242,75,.7))}
+  .fab{justify-self:center;width:62px;height:62px;border-radius:50%;border:0;display:grid;place-items:center;color:var(--on-lime);transform:translateY(-22px);background:linear-gradient(160deg,#e6ff98,#c1f24b 50%,#93c727);box-shadow:0 5px 0 #6f9a17,0 16px 28px -8px rgba(193,242,75,.7),0 0 0 6px rgba(13,14,16,.9),inset 0 2px 0 rgba(255,255,255,.75);transition:transform .12s var(--ease),box-shadow .12s}
+  .fab:active{transform:translateY(-19px);box-shadow:0 2px 0 #6f9a17,0 10px 20px -8px rgba(193,242,75,.6),0 0 0 6px rgba(13,14,16,.9),inset 0 2px 0 rgba(255,255,255,.7)}
+  .fab svg.ic{width:28px;height:28px;stroke-width:2.4}
+  #toasts{left:16px;right:16px;bottom:100px;max-width:none}
+  .row{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+  .row-actions{grid-column:2/-1;justify-content:flex-end}
+  .photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .modal-backdrop{align-items:end;padding:10px}
+  .modal{max-height:calc(100vh - 20px)}
+  #itemForm .modal-foot{flex-wrap:nowrap;position:sticky;bottom:-22px;margin:4px -22px -22px;padding:14px 22px 18px;background:linear-gradient(180deg,rgba(22,24,28,0),rgba(22,24,28,.96) 30%);z-index:2}
+  #itemForm .modal-foot button{padding:11px 14px;white-space:nowrap}
+  #fDelete .lbl{display:none}
+  .pc-meta{grid-template-columns:minmax(0,1fr)}
+  .date-label{min-width:0;flex:1}
+}
+@media (max-width:400px){ .grid2{grid-template-columns:1fr} .split{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<div class="app">
+  <nav class="sidebar glass" aria-label="Main menu">
+    <div class="logo" aria-hidden="true" data-icon="wallet"></div>
+    <button class="nav-btn" data-page="dashboard" aria-label="Dashboard" title="Dashboard" data-icon="home"></button>
+    <button class="nav-btn" data-page="income" aria-label="Income" title="Income" data-icon="income"></button>
+    <button class="nav-btn" data-page="expenses" aria-label="Expenses" title="Expenses" data-icon="expense"></button>
+    <button class="nav-btn" data-page="photos" aria-label="Bill photos" title="Bill photos" data-icon="photo"></button>
+    <div class="spacer"></div>
+    <button class="nav-btn" data-page="settings" aria-label="Settings" title="Settings" data-icon="settings"></button>
+  </nav>
+  <main id="main" tabindex="-1">
+    <header class="topbar">
+      <div><p class="hello" id="hello"></p><h1 id="pageTitle">Dashboard</h1></div>
+      <div class="top-actions">
+        <button class="icon-btn glass mobile-only" data-page="settings" aria-label="Settings" data-icon="settings"></button>
+        <button class="btn-lime desktop-only" data-action="add" id="addBtn"><span data-icon="plus"></span>Add</button>
+      </div>
+    </header>
+    <div class="period-bar" id="periodBar">
+      <div class="pills glass" role="group" aria-label="View">
+        <button data-view="day" aria-pressed="false">Day</button>
+        <button data-view="month" aria-pressed="true">Month</button>
+        <button data-view="year" aria-pressed="false">Year</button>
+      </div>
+      <div class="date-nav">
+        <button class="icon-btn glass small" data-action="prev" aria-label="Previous" data-icon="chevL"></button>
+        <div class="date-label" id="dateLabel" aria-live="polite"></div>
+        <button class="icon-btn glass small" data-action="next" aria-label="Next" data-icon="chevR"></button>
+        <button class="btn-glass glass" data-action="today" style="padding:7px 12px;border-radius:12px">Today</button>
+      </div>
+    </div>
+    <section id="view"></section>
+  </main>
+</div>
+<nav class="bottomnav glass" aria-label="Main menu (phone)">
+  <button class="bn-btn" data-page="dashboard"><span data-icon="home"></span>Home</button>
+  <button class="bn-btn" data-page="income"><span data-icon="income"></span>Income</button>
+  <button class="fab" data-action="add" aria-label="Add income or expense"><span data-icon="plus"></span></button>
+  <button class="bn-btn" data-page="expenses"><span data-icon="expense"></span>Expenses</button>
+  <button class="bn-btn" data-page="photos"><span data-icon="photo"></span>Photos</button>
+</nav>
+<div id="modalRoot"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   CALCULATIONS
+   All money is stored as whole numbers in the currency's smallest unit
+   (e.g. cents). Dates are 'YYYY-MM-DD' strings in local calendar terms;
+   day arithmetic is done in UTC day numbers so time zones and daylight
+   saving never shift a date.
+   ===================================================================== */
+const Calc = (() => {
+  const RECUR = ['once', 'weekly', 'monthly', 'yearly'];
+
+  function isLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+  function daysInMonth(y, m) { return [31, isLeap(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]; }
+  function pad(n, w) { return String(n).padStart(w, '0'); }
+  function iso(y, m, d) { return pad(y, 4) + '-' + pad(m, 2) + '-' + pad(d, 2); }
+  function parseISO(s) {
+    if (typeof s !== 'string') return null;
+    const r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (!r) return null;
+    const y = +r[1], m = +r[2], d = +r[3];
+    if (y < 1900 || y > 2999 || m < 1 || m > 12 || d < 1 || d > daysInMonth(y, m)) return null;
+    return { y, m, d };
+  }
+  function dayNum(s) { const p = parseISO(s); return Math.round(Date.UTC(p.y, p.m - 1, p.d) / 86400000); }
+  function fromDayNum(n) { const t = new Date(n * 86400000); return iso(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()); }
+  function addDays(s, n) { return fromDayNum(dayNum(s) + n); }
+  function todayISO(now) { now = now || new Date(); return iso(now.getFullYear(), now.getMonth() + 1, now.getDate()); }
+
+  function periodRange(view, anchor) {
+    const p = parseISO(anchor);
+    if (view === 'day') return { start: anchor, end: anchor };
+    if (view === 'month') return { start: iso(p.y, p.m, 1), end: iso(p.y, p.m, daysInMonth(p.y, p.m)) };
+    return { start: iso(p.y, 1, 1), end: iso(p.y, 12, 31) };
+  }
+  function shiftAnchor(view, anchor, dir) {
+    const p = parseISO(anchor);
+    if (view === 'day') return addDays(anchor, dir);
+    if (view === 'month') {
+      let m = p.m + dir, y = p.y;
+      while (m < 1) { m += 12; y--; }
+      while (m > 12) { m -= 12; y++; }
+      return iso(y, m, Math.min(p.d, daysInMonth(y, m)));
+    }
+    const y = p.y + dir;
+    return iso(y, p.m, Math.min(p.d, daysInMonth(y, p.m)));
+  }
+
+  /* Every date an item falls on inside [start, end] (inclusive).
+     Monthly/yearly items keep their original day and clamp to the month end
+     (Jan 31 -> Feb 28/29 -> Mar 31; Feb 29 -> Feb 28 in normal years).
+     Each date is produced at most once per item. */
+  function occurrences(item, start, end) {
+    const out = [];
+    const p = parseISO(item.date);
+    if (!p || !parseISO(start) || !parseISO(end) || end < start) return out;
+    const from = item.date > start ? item.date : start;
+    if (from > end) return out;
+    switch (item.recur) {
+      case 'weekly': {
+        const s = dayNum(item.date), a = dayNum(from), b = dayNum(end);
+        for (let n = s + Math.ceil((a - s) / 7) * 7; n <= b; n += 7) out.push(fromDayNum(n));
+        break;
+      }
+      case 'monthly': {
+        const f = parseISO(from), e = parseISO(end);
+        let y = f.y, m = f.m;
+        while (y < e.y || (y === e.y && m <= e.m)) {
+          const d = iso(y, m, Math.min(p.d, daysInMonth(y, m)));
+          if (d >= from && d <= end) out.push(d);
+          if (++m > 12) { m = 1; y++; }
+        }
+        break;
+      }
+      case 'yearly': {
+        const f = parseISO(from), e = parseISO(end);
+        for (let y = f.y; y <= e.y; y++) {
+          const d = iso(y, p.m, Math.min(p.d, daysInMonth(y, p.m)));
+          if (d >= from && d <= end) out.push(d);
+        }
+        break;
+      }
+      default:
+        if (item.date >= start && item.date <= end) out.push(item.date);
+    }
+    return out;
+  }
+
+  /* All occurrences of all items in range, sorted by date. Items with a
+     repeated id are only counted once. */
+  function expandAll(items, start, end) {
+    const seen = new Set(), res = [];
+    for (const it of items) {
+      if (seen.has(it.id)) continue;
+      seen.add(it.id);
+      for (const d of occurrences(it, start, end)) res.push({ item: it, date: d, key: it.id + '@' + d });
+    }
+    res.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    return res;
+  }
+
+  const CAT_LABEL = { rent: 'Rent', electricity: 'Electricity', food: 'Food', wifi: 'Wi-Fi', custom: 'Custom' };
+  function categoryKey(it) {
+    if (it.category !== 'custom') return it.category;
+    return 'custom:' + ((it.customCategory || '').trim().toLowerCase() || 'other');
+  }
+  function categoryLabel(it) {
+    if (it.category !== 'custom') return CAT_LABEL[it.category] || it.category;
+    return (it.customCategory || '').trim() || 'Other';
+  }
+
+  function emptyTotals() { return { income: 0, cash: 0, card: 0, expense: 0, left: 0, count: 0, byCategory: {} }; }
+  function totals(items, start, end) {
+    const t = emptyTotals();
+    for (const o of expandAll(items, start, end)) {
+      const it = o.item;
+      t.count++;
+      if (it.kind === 'income') {
+        t.income += it.amount;
+        if (it.type === 'cash') t.cash += it.amount; else t.card += it.amount;
+      } else {
+        t.expense += it.amount;
+        const k = categoryKey(it);
+        if (!t.byCategory[k]) t.byCategory[k] = { key: k, category: it.category, label: categoryLabel(it), amount: 0 };
+        t.byCategory[k].amount += it.amount;
+      }
+    }
+    t.left = t.income - t.expense;
+    return t;
+  }
+
+  /* Year view: "actual" = Jan 1 up to and including today (whole year if the
+     year is over, nothing if it hasn't started); "projected" = every item
+     scheduled for the whole year, past and future. */
+  function yearSummary(items, year, today) {
+    const start = iso(year, 1, 1), end = iso(year, 12, 31);
+    const projected = totals(items, start, end);
+    let actual, through = null;
+    if (today < start) actual = emptyTotals();
+    else { through = today < end ? today : end; actual = totals(items, start, through); }
+    return { year, actual, projected, through };
+  }
+
+  function monthlySeries(items, year) {
+    const out = [];
+    for (let m = 1; m <= 12; m++) {
+      const t = totals(items, iso(year, m, 1), iso(year, m, daysInMonth(year, m)));
+      out.push({ label: m, income: t.income, expense: t.expense });
+    }
+    return out;
+  }
+  function dailyCumulative(items, y, m) {
+    const n = daysInMonth(y, m), inc = new Array(n).fill(0), exp = new Array(n).fill(0);
+    for (const o of expandAll(items, iso(y, m, 1), iso(y, m, n))) {
+      const d = +o.date.slice(8) - 1;
+      if (o.item.kind === 'income') inc[d] += o.item.amount; else exp[d] += o.item.amount;
+    }
+    const out = []; let ci = 0, ce = 0;
+    for (let i = 0; i < n; i++) { ci += inc[i]; ce += exp[i]; out.push({ label: i + 1, income: ci, expense: ce }); }
+    return out;
+  }
+
+  /* Money: text <-> minor units, without floating point. */
+  function parseMoney(str, decimals) {
+    str = String(str == null ? '' : str).trim().replace(/\s/g, '');
+    // "12,50" means 12.50; but "1,234" is a thousands separator, so a comma followed by exactly 3 digits never counts as a decimal point.
+    if (decimals > 0 && str.indexOf('.') === -1 && new RegExp(',\\d{1,' + Math.min(decimals, 2) + '}$').test(str) && (str.match(/,/g) || []).length === 1) str = str.replace(',', '.');
+    str = str.replace(/,/g, '');
+    const re = decimals > 0 ? new RegExp('^(\\d{1,13})(?:\\.(\\d{0,' + decimals + '}))?$') : /^(\d{1,15})$/;
+    const r = re.exec(str);
+    if (!r) return null;
+    const n = Number(r[1]) * Math.pow(10, decimals) + (decimals > 0 ? Number((r[2] || '').padEnd(decimals, '0')) : 0);
+    return Number.isSafeInteger(n) ? n : null;
+  }
+  function formatMinor(minor, decimals) {
+    const neg = minor < 0, a = Math.abs(minor), f = Math.pow(10, decimals);
+    const whole = Math.floor(a / f), frac = a % f;
+    const w = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + w + (decimals > 0 ? '.' + String(frac).padStart(decimals, '0') : '');
+  }
+  function minorToInput(minor, decimals) { return formatMinor(minor, decimals).replace(/,/g, ''); }
+  function rescale(minor, fromDec, toDec) { return Math.round(minor * Math.pow(10, toDec - fromDec)); }
+
+  return { RECUR, CAT_LABEL, isLeap, daysInMonth, iso, parseISO, dayNum, addDays, todayISO, periodRange, shiftAnchor,
+    occurrences, expandAll, categoryKey, categoryLabel, emptyTotals, totals, yearSummary, monthlySeries, dailyCumulative,
+    parseMoney, formatMinor, minorToInput, rescale };
+})();
+window.BillCalc = Calc;
+/* ======================= END OF CALCULATIONS ======================= */
+
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function uid(prefix) { const a = new Uint32Array(2); crypto.getRandomValues(a); return prefix + Date.now().toString(36) + a[0].toString(36) + a[1].toString(36); }
+function userErr(msg) { const e = new Error(msg); e.userMessage = msg; return e; }
+function isQuota(e) { return !!e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014 || /quota/i.test(e.message || '')); }
+const STORAGE_FULL = 'Storage is full. Delete some bill photos, or export a backup and remove old items, then try again.';
+
+const ICONS = {
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  income: '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+  expense: '<path d="M3 7l6 6 4-4 8 8"/><path d="M14 17h7v-7"/>',
+  photo: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 8"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  chevL: '<path d="M15 6l-6 6 6 6"/>', chevR: '<path d="M9 6l6 6-6 6"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  upload: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  repeat: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  wallet: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><path d="M16 15h2"/><path d="M6 6l9-3 1 3"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  rent: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+  electricity: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  food: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1.5-3 4-3 7.5h3"/>',
+  wifi: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8"/>',
+  custom: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+  cash: '<rect x="2" y="6" width="20" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>',
+  card: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>',
+  chart: '<path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>'
+};
+function icon(name, cls) { return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONS[name] || '') + '</svg>'; }
+const CAT_COLOR = { rent: '#c1f24b', electricity: '#b9b4ff', food: '#7fe0d2', wifi: '#ffffff', custom: '#ffa08f' };
+const CUSTOM_COLORS = ['#ffa08f', '#7fe0d2', '#b9b4ff', '#ffffff', '#c1f24b'];
+const CATS = ['rent', 'electricity', 'food', 'wifi', 'custom'];
+const RECUR_LABEL = { once: 'One-time', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' };
+const CURRENCIES = ['USD','EUR','GBP','LBP','AED','SAR','QAR','KWD','BHD','OMR','JOD','EGP','TRY','CAD','AUD','NZD','CHF','JPY','CNY','INR','PKR','NGN','ZAR','KES','BRL','MXN','SEK','NOK','DKK','PLN'];
+
+function currencyDecimals(code) {
+  try { return new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits; }
+  catch (e) { return 2; }
+}
+function currencySymbol(code) {
+  try { const p = new Intl.NumberFormat(undefined, { style: 'currency', currency: code }).formatToParts(0).find(x => x.type === 'currency'); return p ? p.value : code; }
+  catch (e) { return code; }
+}
+function money(minor) {
+  const code = state.settings.currency, dec = currencyDecimals(code);
+  try {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: code, minimumFractionDigits: dec, maximumFractionDigits: dec }).format(minor / Math.pow(10, dec));
+  } catch (e) { return code + ' ' + Calc.formatMinor(minor, dec); }
+}
+function utcDate(isoStr) { const p = Calc.parseISO(isoStr); return new Date(Date.UTC(p.y, p.m - 1, p.d)); }
+function fmtDate(isoStr, opts) { return new Intl.DateTimeFormat(undefined, Object.assign({ timeZone: 'UTC' }, opts || { day: 'numeric', month: 'short', year: 'numeric' })).format(utcDate(isoStr)); }
+
+/* ---------- data (localStorage) ---------- */
+const LS_KEY = 'billTracker.v1';
+let state = { settings: { name: '', currency: 'USD' }, items: [] };
+
+function cleanSettings(s) {
+  if (!s || typeof s !== 'object') return null;
+  const name = typeof s.name === 'string' ? s.name.trim().slice(0, 60) : '';
+  const currency = typeof s.currency === 'string' && /^[A-Z]{3}$/.test(s.currency) ? s.currency : null;
+  if (!currency) return null;
+  return { name, currency };
+}
+function cleanItem(x) {
+  if (!x || typeof x !== 'object') return null;
+  if (x.kind !== 'income' && x.kind !== 'expense') return null;
+  if (typeof x.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(x.id)) return null;
+  if (!Number.isSafeInteger(x.amount) || x.amount < 0) return null;
+  if (!Calc.parseISO(x.date)) return null;
+  if (!Calc.RECUR.includes(x.recur)) return null;
+  const name = typeof x.name === 'string' ? x.name.trim().slice(0, 80) : '';
+  if (!name) return null;
+  const o = { id: x.id, kind: x.kind, name, amount: x.amount, date: x.date, recur: x.recur, createdAt: Number.isFinite(x.createdAt) ? x.createdAt : 0 };
+  if (x.kind === 'income') {
+    if (x.type !== 'cash' && x.type !== 'card') return null;
+    o.type = x.type;
+  } else {
+    if (!CATS.includes(x.category)) return null;
+    o.category = x.category;
+    if (x.category === 'custom') o.customCategory = typeof x.customCategory === 'string' ? x.customCategory.trim().slice(0, 40) : '';
+  }
+  return o;
+}
+function validateData(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, error: 'not a data object' };
+  const settings = cleanSettings(d.settings);
+  if (!settings) return { ok: false, error: 'settings are missing or invalid' };
+  if (!Array.isArray(d.items)) return { ok: false, error: 'items list is missing' };
+  const items = [], ids = new Set();
+  for (let i = 0; i < d.items.length; i++) {
+    const it = cleanItem(d.items[i]);
+    if (!it) return { ok: false, error: 'item ' + (i + 1) + ' is invalid' };
+    if (ids.has(it.id)) return { ok: false, error: 'item ' + (i + 1) + ' is a duplicate' };
+    ids.add(it.id); items.push(it);
+  }
+  return { ok: true, settings, items };
+}
+/* Returns 'ok' only when saved data was found and is valid; 'empty' or 'error' otherwise.
+   Photo clean-up must only ever run after an 'ok' load. */
+function loadState() {
+  let raw = null;
+  try { raw = localStorage.getItem(LS_KEY); } catch (e) { toast('This browser blocks saving. Your data will not be kept.', 'error'); return 'error'; }
+  if (!raw) return 'empty';
+  try {
+    const v = validateData(JSON.parse(raw));
+    if (!v.ok) throw new Error(v.error);
+    state = { settings: v.settings, items: v.items };
+    return 'ok';
+  } catch (e) {
+    let kept = false;
+    try { localStorage.setItem(LS_KEY + '.unreadable', raw); kept = true; } catch (_) {}
+    toast('Saved data could not be read, so the app started empty.' + (kept ? ' A copy was kept in the browser.' : '') + ' Your bill photos were not touched — import a backup to restore.', 'error');
+    return 'error';
+  }
+}
+/* Writes `next` to localStorage; only if that works does it become the live state. */
+function saveState(next) {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({ version: 1, settings: next.settings, items: next.items }));
+  } catch (e) {
+    toast(isQuota(e) ? STORAGE_FULL : 'Could not save: ' + (e.message || e), 'error');
+    return false;
+  }
+  state = next;
+  return true;
+}
+function cloneState() { return { settings: Object.assign({}, state.settings), items: state.items.map(i => Object.assign({}, i)) }; }
+
+/* ---------- photos (IndexedDB) ---------- */
+const DB_NAME = 'billTrackerPhotos', STORE = 'photos';
+let dbPromise = null, photosAvailable = true;
+let photoList = [];                 // all photo records (with blobs)
+let photoIndex = new Map();         // 'expenseId@date' -> [records]
+const urlCache = new Map();         // photo id -> object URL
+
+function openDB() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('IndexedDB is not available')); return; }
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => { const s = r.result.createObjectStore(STORE, { keyPath: 'id' }); s.createIndex('expenseId', 'expenseId'); };
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.onblocked = () => reject(new Error('Photo storage is busy in another tab'));
+  });
+  dbPromise.catch(() => { dbPromise = null; });
+  return dbPromise;
+}
+/* Runs fn(store) inside one transaction; resolves only when it commits. */
+async function photoTx(mode, fn) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    let t;
+    try { t = db.transaction(STORE, mode); } catch (e) { reject(e); return; }
+    let out;
+    t.oncomplete = () => resolve(out);
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error || new Error('Photo storage transaction was cancelled'));
+    try { out = fn(t.objectStore(STORE), t); } catch (e) { try { t.abort(); } catch (_) {} reject(e); }
+  });
+}
+function reqResult(req, holder, key) { req.onsuccess = () => { holder[key] = req.result; }; }
+async function getAllPhotos() { const h = {}; await photoTx('readonly', s => reqResult(s.getAll(), h, 'v')); return h.v || []; }
+async function applyPhotoChanges(puts, deleteIds) {
+  if (!puts.length && !deleteIds.length) return;
+  await photoTx('readwrite', s => { deleteIds.forEach(id => s.delete(id)); puts.forEach(p => s.put(p)); });
+}
+async function deletePhotosForExpense(expenseId) {
+  await photoTx('readwrite', s => {
+    const r = s.index('expenseId').getAllKeys(expenseId);
+    r.onsuccess = () => r.result.forEach(k => s.delete(k));
+  });
+}
+async function replaceAllPhotos(list) { await photoTx('readwrite', s => { s.clear(); list.forEach(p => s.put(p)); }); }
+async function refreshPhotos() {
+  if (!photosAvailable) return;
+  photoList = await getAllPhotos();
+  photoIndex = new Map();
+  const live = new Set();
+  for (const p of photoList) {
+    live.add(p.id);
+    const k = p.expenseId + '@' + p.occDate;
+    if (!photoIndex.has(k)) photoIndex.set(k, []);
+    photoIndex.get(k).push(p);
+  }
+  for (const arr of photoIndex.values()) arr.sort((a, b) => a.createdAt - b.createdAt);
+  for (const [id, url] of urlCache) if (!live.has(id)) { URL.revokeObjectURL(url); urlCache.delete(id); }
+}
+function photosFor(expenseId, date) { return photoIndex.get(expenseId + '@' + date) || []; }
+function photoUrl(p) { if (!urlCache.has(p.id)) urlCache.set(p.id, URL.createObjectURL(p.blob)); return urlCache.get(p.id); }
+async function cleanupOrphanPhotos() {
+  const ids = new Set(state.items.filter(i => i.kind === 'expense').map(i => i.id));
+  const orphans = photoList.filter(p => !ids.has(p.expenseId)).map(p => p.id);
+  if (orphans.length) { await applyPhotoChanges([], orphans); await refreshPhotos(); }
+}
+
+/* Image intake: check it's really a JPG/PNG/WebP, then shrink big ones. */
+const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_SIDE = 2200, JPEG_QUALITY = 0.86, KEEP_ORIGINAL_UNDER = 1.2 * 1024 * 1024, MAX_FILE = 40 * 1024 * 1024;
+function sniffType(b) {
+  if (b.length >= 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47 && b[4] === 0x0D && b[5] === 0x0A && b[6] === 0x1A && b[7] === 0x0A) return 'image/png';
+  if (b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+  return null;
+}
+function loadImage(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode failed')); };
+    img.src = url;
+  });
+}
+async function processImage(file) {
+  const label = '"' + (file.name || 'This file') + '"';
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  const type = sniffType(head);
+  if (!type) throw userErr(label + " isn't a picture. Please choose a JPG, PNG or WebP photo.");
+  if (file.size > MAX_FILE) throw userErr(label + ' is too large (over 40 MB).');
+  let img;
+  try { img = await loadImage(file); } catch (e) { throw userErr(label + " couldn't be opened as a picture. It may be damaged."); }
+  const w = img.naturalWidth, h = img.naturalHeight;
+  if (!w || !h) throw userErr(label + " couldn't be opened as a picture.");
+  const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+  // Small PNG/WebP are kept as they are. JPEGs always go through the canvas, which also
+  // strips camera metadata such as GPS location.
+  if (scale === 1 && type !== 'image/jpeg' && file.size <= KEEP_ORIGINAL_UNDER) return { blob: new Blob([file], { type }), type, w, h };
+  const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, cw, ch);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, cw, ch);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', JPEG_QUALITY));
+  if (!blob) throw userErr('Could not shrink ' + label + '.');
+  if (scale === 1 && type !== 'image/jpeg' && blob.size >= file.size) return { blob: new Blob([file], { type }), type, w, h };
+  return { blob, type: 'image/jpeg', w: cw, h: ch };
+}
+
+/* ---------- UI state ---------- */
+const PAGES = { dashboard: 'Dashboard', income: 'Income', expenses: 'Expenses', photos: 'Bill photos', settings: 'Settings' };
+const isPage = p => Object.prototype.hasOwnProperty.call(PAGES, p);
+const ui = { page: 'dashboard', view: 'month', anchor: Calc.todayISO(), photoMonth: '', photoCat: '' };
+
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || '');
+  el.innerHTML = icon(type === 'error' ? 'alert' : type === 'ok' ? 'shield' : 'chart') + '<span></span>';
+  el.querySelector('span').textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), type === 'error' ? 7000 : 3800);
+}
+
+/* ---------- modals ---------- */
+const modalStack = [];
+function openModal(html, opts) {
+  opts = opts || {};
+  const back = document.createElement('div');
+  back.className = 'modal-backdrop';
+  back.innerHTML = '<div class="modal glass ' + (opts.cls || '') + '" role="dialog" aria-modal="true" aria-labelledby="' + (opts.labelId || '') + '">' + html + '</div>';
+  const prevFocus = document.activeElement;
+  $('#modalRoot').appendChild(back);
+  const modal = back.firstElementChild;
+  const entry = { back, modal, close, onClose: opts.onClose };
+  modalStack.push(entry);
+  function close(result) {
+    const i = modalStack.indexOf(entry);
+    if (i === -1) return;
+    modalStack.splice(i, 1);
+    back.remove();
+    if (entry.onClose) entry.onClose(result);
+    if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus();
+  }
+  back.addEventListener('mousedown', e => { if (e.target === back) close(); });
+  $$('[data-close]', modal).forEach(b => b.addEventListener('click', () => close()));
+  setTimeout(() => { const f = modal.querySelector('[autofocus]') || modal.querySelector('input,select,button:not([data-close])') || modal; f.focus(); }, 30);
+  return entry;
+}
+document.addEventListener('keydown', e => {
+  const top = modalStack[modalStack.length - 1];
+  if (!top) return;
+  if (e.key === 'Escape') { e.preventDefault(); top.close(); }
+  else if (e.key === 'Tab') {
+    const f = $$('button,input,select,a[href],[tabindex]:not([tabindex="-1"])', top.modal).filter(x => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  }
+});
+function confirmDialog(o) {
+  return new Promise(resolve => {
+    let answered = false;
+    const m = openModal(
+      '<div class="modal-head"><h2 id="cf-t">' + esc(o.title) + '</h2></div>' +
+      '<p class="muted" style="margin:0">' + esc(o.message) + '</p>' +
+      '<div class="modal-foot"><button class="btn-glass glass" data-close>' + esc(o.cancelLabel || 'Cancel') + '</button>' +
+      '<button class="' + (o.danger ? 'btn-danger' : 'btn-lime') + '" data-ok autofocus>' + esc(o.confirmLabel || 'OK') + '</button></div>',
+      { cls: 'small', labelId: 'cf-t', onClose: () => { if (!answered) resolve(false); } });
+    m.modal.querySelector('[data-ok]').addEventListener('click', () => { answered = true; resolve(true); m.close(); });
+  });
+}
+
+/* ---------- rendering ---------- */
+function fillIcons(root) { $$('[data-icon]', root).forEach(el => { if (!el.firstElementChild) el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)); }); }
+
+function periodLabel() {
+  if (ui.view === 'day') return fmtDate(ui.anchor, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  if (ui.view === 'month') return fmtDate(ui.anchor, { month: 'long', year: 'numeric' });
+  return ui.anchor.slice(0, 4);
+}
+function renderAll() {
+  const page = ui.page;
+  $('#pageTitle').textContent = PAGES[page];
+  document.title = PAGES[page] + ' · Bill Tracker';
+  $('#hello').textContent = state.settings.name ? 'Hi, ' + state.settings.name : 'Hi there';
+  $$('[data-page]').forEach(b => { if (b.dataset.page === page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  const showPeriod = page === 'dashboard' || page === 'income' || page === 'expenses';
+  $('#periodBar').hidden = !showPeriod;
+  $('#periodBar').style.display = showPeriod ? '' : 'none';
+  $$('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === ui.view)));
+  $('#dateLabel').textContent = periodLabel();
+  const v = $('#view');
+  v.innerHTML = page === 'dashboard' ? renderDashboard() : page === 'income' ? renderList('income') : page === 'expenses' ? renderList('expenses')
+    : page === 'photos' ? renderPhotos() : renderSettings();
+  v.classList.remove('page-enter'); void v.offsetWidth; v.classList.add('page-enter');
+  if (page === 'settings') bindSettings();
+  if (page === 'photos') bindPhotoFilters();
+}
+
+function emptyArt(kind) {
+  const c = kind === 'photo' ? '#7fe0d2' : '#c1f24b';
+  return '<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="ea' + kind + '" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="' + c + '" stop-opacity=".35"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient></defs>' +
+    '<circle cx="60" cy="60" r="56" fill="url(#ea' + kind + ')"/>' +
+    (kind === 'photo'
+      ? '<rect x="28" y="34" width="64" height="52" rx="12" fill="rgba(255,255,255,.08)" stroke="' + c + '" stroke-width="2.5"/><circle cx="48" cy="52" r="6" fill="none" stroke="' + c + '" stroke-width="2.5"/><path d="M92 74L72 56 40 86" fill="none" stroke="' + c + '" stroke-width="2.5" stroke-linejoin="round"/>'
+      : '<rect x="30" y="26" width="60" height="72" rx="12" fill="rgba(255,255,255,.08)" stroke="' + c + '" stroke-width="2.5"/><path d="M42 46h36M42 60h36M42 74h22" stroke="' + c + '" stroke-width="2.5" stroke-linecap="round"/>') + '</svg>';
+}
+function emptyState(kind, title, text, btn) {
+  return '<div class="glass empty">' + emptyArt(kind) + '<h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' + (btn || '') + '</div>';
+}
+
+function smoothPath(pts, minY, maxY) {
+  if (pts.length === 1) return 'M' + pts[0][0] + ',' + pts[0][1];
+  let d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+  const cl = v => Math.max(minY, Math.min(maxY, v));
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, cl(p1[1] + (p2[1] - p0[1]) / 6)];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, cl(p2[1] - (p3[1] - p1[1]) / 6)];
+    d += 'C' + c1[0].toFixed(1) + ',' + c1[1].toFixed(1) + ' ' + c2[0].toFixed(1) + ',' + c2[1].toFixed(1) + ' ' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
+  }
+  return d;
+}
+function lineChart(series, labels, mark) {
+  const W = 640, H = 230, P = { l: 10, r: 10, t: 18, b: 12 };
+  const max = Math.max(1, ...series.map(s => Math.max(s.income, s.expense)));
+  const x = i => P.l + (series.length === 1 ? 0.5 : i / (series.length - 1)) * (W - P.l - P.r);
+  const y = v => P.t + (1 - v / max) * (H - P.t - P.b);
+  const pi = series.map((s, i) => [x(i), y(s.income)]), pe = series.map((s, i) => [x(i), y(s.expense)]);
+  const di = smoothPath(pi, P.t, H - P.b), de = smoothPath(pe, P.t, H - P.b);
+  const base = H - P.b;
+  let grid = '';
+  for (let g = 0; g <= 3; g++) { const gy = P.t + g * (H - P.t - P.b) / 3; grid += '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + gy + '" y2="' + gy + '" stroke="rgba(255,255,255,.07)" stroke-dasharray="4 6"/>'; }
+  let markEl = '';
+  if (mark != null && series[mark]) markEl = '<line x1="' + x(mark) + '" x2="' + x(mark) + '" y1="' + P.t + '" y2="' + base + '" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 4"/>';
+  const last = series.length - 1;
+  return '<div class="chart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Income versus expenses chart">' +
+    '<defs><filter id="glow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+    '<linearGradient id="gInc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c1f24b" stop-opacity=".32"/><stop offset="1" stop-color="#c1f24b" stop-opacity="0"/></linearGradient>' +
+    '<linearGradient id="gExp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9b4ff" stop-opacity=".22"/><stop offset="1" stop-color="#b9b4ff" stop-opacity="0"/></linearGradient></defs>' +
+    grid + markEl +
+    '<path d="' + di + 'L' + x(last) + ',' + base + 'L' + x(0) + ',' + base + 'Z" fill="url(#gInc)"/>' +
+    '<path d="' + de + 'L' + x(last) + ',' + base + 'L' + x(0) + ',' + base + 'Z" fill="url(#gExp)"/>' +
+    '<path class="line-path" d="' + de + '" fill="none" stroke="#b9b4ff" stroke-width="3" stroke-linecap="round" filter="url(#glow)"/>' +
+    '<path class="line-path" d="' + di + '" fill="none" stroke="#c1f24b" stroke-width="3.2" stroke-linecap="round" filter="url(#glow)"/>' +
+    '<circle cx="' + pe[last][0] + '" cy="' + pe[last][1] + '" r="5" fill="#0d0e10" stroke="#b9b4ff" stroke-width="3"/>' +
+    '<circle cx="' + pi[last][0] + '" cy="' + pi[last][1] + '" r="5" fill="#0d0e10" stroke="#c1f24b" stroke-width="3"/>' +
+    '</svg><div class="chart-labels">' + labels.map(l => '<span>' + esc(l) + '</span>').join('') + '</div></div>';
+}
+function categoryBars(t) {
+  const list = Object.values(t.byCategory).sort((a, b) => b.amount - a.amount);
+  if (!list.length) return '<p class="muted" style="margin:14px 0 0">No spending in this period yet.</p>';
+  let ci = 0;
+  return '<div class="bars">' + list.map(c => {
+    const color = c.category === 'custom' ? CUSTOM_COLORS[ci++ % CUSTOM_COLORS.length] : CAT_COLOR[c.category];
+    const pct = t.expense > 0 ? Math.max(2, Math.round(c.amount / t.expense * 100)) : 0;
+    return '<div><div class="bar-top"><span><i class="dot" style="background:' + color + ';box-shadow:0 0 8px ' + color + '"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(c.label) + '</span></span><b>' + esc(money(c.amount)) + ' <span class="tiny">' + Math.round(c.amount / t.expense * 100) + '%</span></b></div>' +
+      '<div class="track" role="progressbar" aria-label="' + esc(c.label) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><div class="fill" style="--c:' + color + ';width:' + pct + '%"></div></div></div>';
+  }).join('') + '</div>';
+}
+
+function renderDashboard() {
+  const { start, end } = Calc.periodRange(ui.view, ui.anchor);
+  const t = Calc.totals(state.items, start, end);
+  const year = +ui.anchor.slice(0, 4), today = Calc.todayISO();
+  const ys = Calc.yearSummary(state.items, year, today);
+  const p = Calc.parseISO(ui.anchor);
+  const series = ui.view === 'year' ? Calc.monthlySeries(state.items, year) : Calc.dailyCumulative(state.items, p.y, p.m);
+  const labels = ui.view === 'year'
+    ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    : ['1', '8', '15', '22', String(Calc.daysInMonth(p.y, p.m))];
+  const mark = ui.view === 'day' ? p.d - 1 : null;
+  const chartTitle = ui.view === 'year' ? 'By month, ' + year : 'Running total, ' + fmtDate(ui.anchor, { month: 'long', year: 'numeric' });
+  const throughText = ys.through ? 'Jan 1 – ' + fmtDate(ys.through, { day: 'numeric', month: 'short' }) : 'Not started yet';
+  const hasAny = state.items.length > 0;
+  const topCat = Object.values(t.byCategory).sort((a, b) => b.amount - a.amount)[0];
+
+  return '' +
+  '<section class="hero" aria-label="Money left">' +
+    '<div class="hero-top"><span class="chip-dark">' + icon('calendar') + esc(periodLabel()) + '</span><span class="tiny" style="color:#2b3510;font-weight:700">' + esc(state.settings.currency) + '</span></div>' +
+    '<p class="hero-label">Money left</p>' +
+    '<div class="big" id="moneyLeft">' + esc(money(t.left)) + '</div>' +
+    '<div class="hero-sub"><span class="hero-pill">Income ' + esc(money(t.income)) + '</span><span class="hero-pill">Expenses ' + esc(money(t.expense)) + '</span></div>' +
+  '</section>' +
+  (hasAny ? '' : emptyState('list', 'Welcome! Let’s add your first item', 'Add your income and bills to see what’s left each day, month and year. Everything stays on this computer.', '<button class="btn-lime" data-action="add">' + icon('plus') + 'Add your first item</button>')) +
+  '<div class="cards3" style="' + (hasAny ? '' : 'margin-top:18px') + '">' +
+    '<article class="glass card"><h3><span class="card-ic" style="color:var(--lime)">' + icon('income') + '</span>Total income</h3>' +
+      '<div class="num lime" id="totalIncome">' + esc(money(t.income)) + '</div>' +
+      '<div class="split"><div><small>' + icon('cash').replace('class="ic"', 'class="ic" style="width:14px;height:14px;vertical-align:-2px"') + ' Cash</small><b id="cashIncome">' + esc(money(t.cash)) + '</b></div>' +
+      '<div><small>' + icon('card').replace('class="ic"', 'class="ic" style="width:14px;height:14px;vertical-align:-2px"') + ' Card</small><b id="cardIncome">' + esc(money(t.card)) + '</b></div></div></article>' +
+    '<article class="glass card"><h3><span class="card-ic" style="color:var(--coral)">' + icon('expense') + '</span>Total expenses</h3>' +
+      '<div class="num coral" id="totalExpense">' + esc(money(t.expense)) + '</div>' +
+      '<div class="split"><div><small>Bills</small><b>' + Object.values(t.byCategory).length + ' categor' + (Object.values(t.byCategory).length === 1 ? 'y' : 'ies') + '</b></div>' +
+      '<div><small>Biggest</small><b>' + (topCat ? esc(topCat.label) : '—') + '</b></div></div></article>' +
+    '<article class="glass card"><h3><span class="card-ic" style="color:var(--lav)">' + icon('chart') + '</span>Year ' + year + '</h3>' +
+      '<div class="year-rows">' +
+        '<div class="year-row"><div class="lbl"><span>●</span> Actual so far · ' + esc(throughText) + '</div><div class="val" id="yearActual">' + esc(money(ys.actual.left)) + '</div>' +
+          '<div class="det">In ' + esc(money(ys.actual.income)) + ' · Out ' + esc(money(ys.actual.expense)) + '</div></div>' +
+        '<div class="year-row proj"><div class="lbl"><span>●</span> Projected full year</div><div class="val" id="yearProjected">' + esc(money(ys.projected.left)) + '</div>' +
+          '<div class="det">In ' + esc(money(ys.projected.income)) + ' · Out ' + esc(money(ys.projected.expense)) + '</div></div>' +
+      '</div></article>' +
+  '</div>' +
+  '<div class="charts">' +
+    '<article class="glass card"><div class="chart-head"><h3>Income vs expenses <span class="tiny">· ' + esc(chartTitle) + '</span></h3>' +
+      '<div class="legend"><span><i style="background:#c1f24b;box-shadow:0 0 8px #c1f24b"></i>Income</span><span><i style="background:#b9b4ff;box-shadow:0 0 8px #b9b4ff"></i>Expenses</span></div></div>' +
+      (series.some(s => s.income || s.expense) ? lineChart(series, labels, mark) : '<div class="empty" style="padding:30px 10px">' + emptyArt('chart') + '<p>Your chart will appear here once you add income or expenses.</p></div>') +
+    '</article>' +
+    '<article class="glass card"><div class="chart-head"><h3>Spending by category <span class="tiny">· ' + esc(periodLabel()) + '</span></h3></div>' + categoryBars(t) + '</article>' +
+  '</div>';
+}
+
+function itemColor(it) { return it.kind === 'income' ? '#c1f24b' : (CAT_COLOR[it.category] || '#fff'); }
+function renderList(which) {
+  const kind = which === 'income' ? 'income' : 'expense';
+  const { start, end } = Calc.periodRange(ui.view, ui.anchor);
+  const items = state.items.filter(i => i.kind === kind);
+  const occ = Calc.expandAll(items, start, end).reverse();
+  const t = Calc.totals(items, start, end);
+  let head;
+  if (kind === 'income') {
+    head = '<div class="summary-strip"><div class="glass card"><small class="muted">Total income · ' + esc(periodLabel()) + '</small><div class="num lime">' + esc(money(t.income)) + '</div></div>' +
+      '<div class="glass card"><small class="muted">Cash</small><div class="num">' + esc(money(t.cash)) + '</div></div>' +
+      '<div class="glass card"><small class="muted">Card</small><div class="num">' + esc(money(t.card)) + '</div></div></div>';
+  } else {
+    head = '<div class="summary-strip"><div class="glass card"><small class="muted">Total expenses · ' + esc(periodLabel()) + '</small><div class="num coral">' + esc(money(t.expense)) + '</div></div>' +
+      '<div class="glass card"><small class="muted">Bills in period</small><div class="num">' + occ.length + '</div></div></div>';
+  }
+  if (!occ.length) {
+    const word = kind === 'income' ? 'income' : 'expenses';
+    return head + emptyState('list', items.length ? 'Nothing in ' + periodLabel() : 'No ' + word + ' yet',
+      items.length ? 'Try another day, month or year, or add something new.' : (kind === 'income' ? 'Add your salary, rent you receive or any other money coming in.' : 'Add rent, electricity, food, Wi-Fi or your own categories.'),
+      '<button class="btn-lime" data-action="add" data-kind="' + kind + '">' + icon('plus') + 'Add ' + (kind === 'income' ? 'income' : 'expense') + '</button>');
+  }
+  return head + '<ul class="list" aria-label="' + esc(PAGES[which]) + '">' + occ.map(o => {
+    const it = o.item, c = itemColor(it);
+    const ph = kind === 'expense' ? photosFor(it.id, o.date) : [];
+    const sub = kind === 'income'
+      ? '<span>' + icon(it.type).replace('class="ic"', 'class="ic" style="width:13px;height:13px;vertical-align:-2px"') + ' ' + (it.type === 'cash' ? 'Cash' : 'Card') + '</span>'
+      : '<span>' + esc(Calc.categoryLabel(it)) + '</span>';
+    return '<li class="row glass" data-id="' + esc(it.id) + '" data-date="' + o.date + '">' +
+      '<div class="row-ic" style="--c:' + c + '">' + icon(kind === 'income' ? it.type : it.category) + '</div>' +
+      '<div class="row-main"><b>' + esc(it.name) + '</b><small><span>' + esc(fmtDate(o.date)) + '</span>' + sub +
+        (it.recur !== 'once' ? '<span class="badge">' + icon('repeat') + esc(RECUR_LABEL[it.recur]) + '</span>' : '') + '</small></div>' +
+      '<div class="row-amt ' + (kind === 'income' ? 'inc' : 'exp') + '">' + (kind === 'income' ? '+' : '−') + esc(money(it.amount)) + '</div>' +
+      '<div class="row-actions">' +
+        (ph.length ? '<button class="icon-btn glass small photo-flag" data-action="view-photos" aria-label="View ' + ph.length + ' bill photo' + (ph.length > 1 ? 's' : '') + ' for ' + esc(it.name) + '" title="Bill photo">' + icon('photo') + '</button>' : '') +
+        '<button class="icon-btn glass small" data-action="edit" aria-label="Edit ' + esc(it.name) + '">' + icon('edit') + '</button>' +
+        '<button class="icon-btn glass small" data-action="delete" aria-label="Delete ' + esc(it.name) + '">' + icon('trash') + '</button>' +
+      '</div></li>';
+  }).join('') + '</ul>';
+}
+
+function renderPhotos() {
+  if (!photosAvailable) return emptyState('photo', 'Photo storage is not available', 'This browser is blocking local photo storage (IndexedDB). Try Chrome, Edge or Firefox outside private mode.');
+  const byId = new Map(state.items.map(i => [i.id, i]));
+  let list = photoList.filter(p => byId.has(p.expenseId)).map(p => ({ p, it: byId.get(p.expenseId) }));
+  const total = list.length;
+  if (ui.photoMonth) list = list.filter(x => x.p.occDate.slice(0, 7) === ui.photoMonth);
+  if (ui.photoCat) list = list.filter(x => x.it.category === ui.photoCat);
+  list.sort((a, b) => (a.p.occDate < b.p.occDate ? 1 : a.p.occDate > b.p.occDate ? -1 : b.p.createdAt - a.p.createdAt));
+  const filters = '<div class="filters glass">' +
+    '<label>Month<select class="input" id="fMonth"><option value="">All months</option>' +
+      Array.from(new Set(photoList.filter(p => byId.has(p.expenseId)).map(p => p.occDate.slice(0, 7)).concat(ui.photoMonth ? [ui.photoMonth] : []))).sort().reverse()
+        .map(mo => '<option value="' + esc(mo) + '"' + (mo === ui.photoMonth ? ' selected' : '') + '>' + esc(fmtDate(mo + '-01', { month: 'long', year: 'numeric' })) + '</option>').join('') +
+    '</select></label>' +
+    '<label>Category<select class="input" id="fCat"><option value="">All categories</option>' + CATS.map(c => '<option value="' + c + '"' + (ui.photoCat === c ? ' selected' : '') + '>' + Calc.CAT_LABEL[c] + '</option>').join('') + '</select></label>' +
+    ((ui.photoMonth || ui.photoCat) ? '<button class="btn-glass glass" id="fClear">Clear filters</button>' : '') +
+    '<span class="tiny" style="margin-left:auto">' + list.length + ' of ' + total + ' photo' + (total === 1 ? '' : 's') + '</span></div>';
+  if (!total) return filters + emptyState('photo', 'No bill photos yet', 'When you add or edit an expense, attach a photo of the paper bill. It will show up here.', '<button class="btn-lime" data-action="add" data-kind="expense">' + icon('camera') + 'Add an expense with a photo</button>');
+  if (!list.length) return filters + emptyState('photo', 'No photos match', 'Try a different month or category.');
+  return filters + '<div class="photo-grid">' + list.map(x =>
+    '<button class="photo-card glass" data-action="open-photo" data-photo="' + esc(x.p.id) + '" aria-label="Open bill photo: ' + esc(x.it.name) + ', ' + esc(fmtDate(x.p.occDate)) + '">' +
+      '<div class="thumb"><img src="' + photoUrl(x.p) + '" alt="" loading="lazy"></div>' +
+      '<div class="pc-meta"><b>' + esc(x.it.name) + '</b><span class="amt">' + esc(money(x.it.amount)) + '</span><small>' + esc(fmtDate(x.p.occDate)) + ' · ' + esc(Calc.categoryLabel(x.it)) + '</small></div>' +
+    '</button>').join('') + '</div>';
+}
+function bindPhotoFilters() {
+  const m = $('#fMonth'), c = $('#fCat'), cl = $('#fClear');
+  if (m) m.addEventListener('change', () => { ui.photoMonth = /^\d{4}-\d{2}$/.test(m.value) ? m.value : ''; renderAll(); });
+  if (c) c.addEventListener('change', () => { ui.photoCat = CATS.includes(c.value) ? c.value : ''; renderAll(); });
+  if (cl) cl.addEventListener('click', () => { ui.photoMonth = ''; ui.photoCat = ''; renderAll(); });
+}
+
+function renderSettings() {
+  const cur = state.settings.currency;
+  const opts = (CURRENCIES.includes(cur) ? CURRENCIES : [cur].concat(CURRENCIES));
+  return '<div class="settings-grid">' +
+    '<article class="glass card stack"><h3><span class="card-ic">' + icon('user') + '</span>Profile</h3>' +
+      '<label class="field"><span>Your name</span><input class="input" id="sName" maxlength="60" autocomplete="off" value="' + esc(state.settings.name) + '" placeholder="e.g. Sam"></label>' +
+      '<label class="field"><span>Currency</span><select class="input" id="sCur">' + opts.map(c => '<option value="' + c + '"' + (c === cur ? ' selected' : '') + '>' + c + ' · ' + esc(currencySymbol(c)) + '</option>').join('') + '</select></label>' +
+      '<div class="btn-row"><button class="btn-lime" id="sSave">Save settings</button></div></article>' +
+    '<article class="glass card stack"><h3><span class="card-ic">' + icon('shield') + '</span>Backup</h3>' +
+      '<p class="muted" style="margin:0">One JSON file with all your income, expenses, settings and bill photos. Keep it somewhere safe — it contains your private data.</p>' +
+      '<div class="btn-row"><button class="btn-lime" id="sExport">' + icon('download') + 'Export backup</button><button class="btn-glass glass" id="sImport">' + icon('upload') + 'Import backup</button></div>' +
+      '<p class="tiny" id="sUsage" style="margin:0">' + state.items.length + ' items · ' + photoList.length + ' photos</p></article>' +
+    '<article class="glass card stack"><h3><span class="card-ic">' + icon('alert') + '</span>Privacy</h3>' +
+      '<p class="muted" style="margin:0">Everything is stored only in this browser on this computer. Nothing is uploaded, and the app never connects to the internet.</p>' +
+      '<div class="btn-row"><button class="btn-danger" id="sWipe">' + icon('trash') + 'Delete all data</button></div></article>' +
+  '</div>';
+}
+function bindSettings() {
+  $('#sSave').addEventListener('click', saveSettings);
+  $('#sExport').addEventListener('click', exportBackup);
+  $('#sImport').addEventListener('click', () => { const f = $('#importFile'); f.value = ''; f.click(); });
+  $('#sWipe').addEventListener('click', wipeAll);
+  if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => {
+    const el = $('#sUsage'); if (el && e.usage != null) el.textContent += ' · about ' + (e.usage / 1048576).toFixed(1) + ' MB used';
+  }).catch(() => {});
+}
+async function saveSettings() {
+  const name = $('#sName').value.trim().slice(0, 60);
+  const cur = $('#sCur').value;
+  if (!/^[A-Z]{3}$/.test(cur)) return;
+  const next = cloneState();
+  const oldDec = currencyDecimals(state.settings.currency), newDec = currencyDecimals(cur);
+  if (cur !== state.settings.currency && oldDec !== newDec && state.items.length) {
+    const ok = await confirmDialog({ title: 'Change currency?', message: cur + ' uses ' + newDec + ' decimal places instead of ' + oldDec + '. Your amounts keep the same numbers' + (newDec < oldDec ? ' (rounded)' : '') + ', but no exchange rate is applied.', confirmLabel: 'Change currency' });
+    if (!ok) return;
+    next.items.forEach(i => { i.amount = Calc.rescale(i.amount, oldDec, newDec); });
+    if (next.items.some(i => !cleanItem(i))) { toast('Some amounts are too large for ' + cur + '. The currency was not changed.', 'error'); return; }
+  }
+  next.settings = { name, currency: cur };
+  if (saveState(next)) { toast('Settings saved.', 'ok'); renderAll(); }
+}
+async function wipeAll() {
+  const ok = await confirmDialog({ title: 'Delete all data?', message: 'This permanently deletes all income, expenses, settings and ' + photoList.length + ' bill photos from this browser. Export a backup first if you might need them.', confirmLabel: 'Delete everything', danger: true });
+  if (!ok) return;
+  try {
+    if (photosAvailable) await replaceAllPhotos([]);
+    localStorage.removeItem(LS_KEY);
+    state = { settings: { name: '', currency: 'USD' }, items: [] };
+    await refreshPhotos();
+    toast('All data deleted.', 'ok');
+  } catch (e) { toast('Could not delete everything: ' + (e.message || e), 'error'); }
+  renderAll();
+}
+
+/* ---------- add / edit form ---------- */
+function openItemForm(opts) {
+  const item = opts.item || null;
+  let kind = item ? item.kind : (opts.kind || 'expense');
+  const occDate = item ? (opts.date || item.date) : null;
+  const dec = currencyDecimals(state.settings.currency), sym = currencySymbol(state.settings.currency);
+  const staged = { existing: item && item.kind === 'expense' ? photosFor(item.id, occDate).slice() : [], removed: new Set(), added: [], busy: 0 };
+  const tmpUrls = [];
+  const names = Array.from(new Set(state.items.map(i => i.name))).slice(0, 50);
+  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  let type = item && item.type ? item.type : 'card';
+  let recurInfo = item && item.recur !== 'once';
+
+  const html =
+    '<div class="modal-head"><h2 id="f-t">' + (item ? 'Edit ' : 'Add ') + '<span id="f-kind-word">' + kind + '</span></h2><button class="icon-btn glass small" data-close aria-label="Close">' + icon('close') + '</button></div>' +
+    '<form id="itemForm" class="stack" novalidate>' +
+      (item ? '' : '<div class="seg" role="group" aria-label="Type"><button type="button" data-k="expense" aria-pressed="' + (kind === 'expense') + '">' + icon('expense') + 'Expense</button><button type="button" data-k="income" aria-pressed="' + (kind === 'income') + '">' + icon('income') + 'Income</button></div>') +
+      '<label class="field"><span>Name</span><input class="input" name="name" maxlength="80" required list="nameList" autocomplete="off" placeholder="e.g. Main job, Car rent, Electricity" value="' + esc(item ? item.name : '') + '"></label>' +
+      '<datalist id="nameList">' + names.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
+      '<div class="grid2">' +
+        '<label class="field"><span>Amount</span><div class="money-input" style="--symw:' + sym.length + 'ch"><span class="sym">' + esc(sym) + '</span><input class="input" name="amount" inputmode="decimal" autocomplete="off" placeholder="0' + (dec ? '.' + '0'.repeat(dec) : '') + '" value="' + (item ? Calc.minorToInput(item.amount, dec) : '') + '"></div></label>' +
+        '<label class="field"><span id="dateLbl">' + (recurInfo ? 'Starts on' : 'Date') + '</span><input class="input" type="date" name="date" required value="' + (item ? item.date : (ui.view === 'day' ? ui.anchor : Calc.todayISO())) + '"></label>' +
+      '</div>' +
+      '<label class="field"><span>Repeats</span><select class="input" name="recur">' + Calc.RECUR.map(r => '<option value="' + r + '"' + ((item ? item.recur : 'once') === r ? ' selected' : '') + '>' + RECUR_LABEL[r] + '</option>').join('') + '</select></label>' +
+      '<div id="incomeFields" class="field"><span>Received as</span><div class="seg" role="group" aria-label="Received as"><button type="button" data-t="cash" aria-pressed="' + (type === 'cash') + '">' + icon('cash') + 'Cash</button><button type="button" data-t="card" aria-pressed="' + (type === 'card') + '">' + icon('card') + 'Card</button></div></div>' +
+      '<div id="expenseFields" class="stack">' +
+        '<div class="grid2 cat-row"><label class="field"><span>Category</span><select class="input" name="category">' + CATS.map(c => '<option value="' + c + '"' + ((item && item.category ? item.category : 'rent') === c ? ' selected' : '') + '>' + Calc.CAT_LABEL[c] + '</option>').join('') + '</select></label>' +
+        '<label class="field" id="customWrap"><span>Custom category</span><input class="input" name="customCategory" maxlength="40" placeholder="e.g. Gym" value="' + esc(item && item.customCategory ? item.customCategory : '') + '"></label></div>' +
+        '<div class="field"><span>Photos of the paper bill</span>' +
+          '<div class="thumbs" id="thumbs"></div>' +
+          '<div class="btn-row">' +
+            '<button type="button" class="btn-glass glass" data-pick="photoPick">' + icon('photo') + 'Attach photo</button><input type="file" id="photoPick" accept="image/jpeg,image/png,image/webp" multiple hidden>' +
+            (coarse ? '<button type="button" class="btn-glass glass" data-pick="photoCam">' + icon('camera') + 'Take photo</button><input type="file" id="photoCam" accept="image/*" capture="environment" hidden>' : '') +
+          '</div>' +
+          '<p class="note" id="photoNote" hidden></p>' +
+        '</div>' +
+      '</div>' +
+      '<p class="err" id="formErr" role="alert"></p>' +
+      '<div class="modal-foot" style="margin-top:4px">' +
+        (item ? '<button type="button" class="btn-glass glass" id="fDelete" aria-label="Delete" style="margin-right:auto">' + icon('trash') + '<span class="lbl">Delete</span></button>' : '') +
+        '<button type="button" class="btn-glass glass" data-close>Cancel</button><button type="submit" class="btn-lime" id="fSave">' + (item ? 'Save changes' : 'Add') + '</button></div>' +
+    '</form>';
+
+  const m = openModal(html, { labelId: 'f-t', onClose: () => tmpUrls.forEach(u => URL.revokeObjectURL(u)) });
+  const f = $('#itemForm', m.modal);
+  const sync = () => {
+    $('#f-kind-word', m.modal).textContent = kind;
+    $('#incomeFields', m.modal).style.display = kind === 'income' ? '' : 'none';
+    $('#expenseFields', m.modal).style.display = kind === 'expense' ? '' : 'none';
+    $('#customWrap', m.modal).style.display = f.category.value === 'custom' ? '' : 'none';
+    const rec = f.recur.value !== 'once';
+    $('#dateLbl', m.modal).textContent = rec ? 'Starts on' : 'Date';
+    const note = $('#photoNote', m.modal);
+    const pDate = item && rec && item.recur !== 'once' ? occDate : f.date.value;
+    note.hidden = !rec;
+    if (rec && Calc.parseISO(pDate)) note.textContent = 'This bill repeats. Photos you add here belong only to the bill on ' + fmtDate(pDate) + ', not to every repeat.';
+  };
+  const renderThumbs = () => {
+    const box = $('#thumbs', m.modal);
+    const ex = staged.existing.filter(p => !staged.removed.has(p.id));
+    box.innerHTML = ex.map(p => '<div class="thumb-item"><img src="' + photoUrl(p) + '" alt="Bill photo"><button type="button" data-rm-ex="' + esc(p.id) + '" aria-label="Remove photo">' + icon('close') + '</button></div>').join('') +
+      staged.added.map((a, i) => '<div class="thumb-item"><img src="' + a.url + '" alt="New bill photo"><button type="button" data-rm-new="' + i + '" aria-label="Remove photo">' + icon('close') + '</button></div>').join('') +
+      (staged.busy ? '<div class="thumb-item busy">Shrinking…</div>' : '');
+  };
+  async function addFiles(files) {
+    for (const file of Array.from(files)) {
+      staged.busy++; renderThumbs();
+      try {
+        const r = await processImage(file);
+        const url = URL.createObjectURL(r.blob); tmpUrls.push(url);
+        staged.added.push(Object.assign(r, { url, name: String(file.name || 'photo').slice(0, 100) }));
+      } catch (e) { toast(e.userMessage || 'Could not read that picture.', 'error'); }
+      finally { staged.busy--; renderThumbs(); }
+    }
+  }
+  m.modal.addEventListener('click', e => {
+    const k = e.target.closest('[data-k]'); if (k) { kind = k.dataset.k; $$('[data-k]', m.modal).forEach(b => b.setAttribute('aria-pressed', String(b === k))); sync(); }
+    const tb = e.target.closest('[data-t]'); if (tb) { type = tb.dataset.t; $$('[data-t]', m.modal).forEach(b => b.setAttribute('aria-pressed', String(b === tb))); }
+    const rx = e.target.closest('[data-rm-ex]'); if (rx) { staged.removed.add(rx.dataset.rmEx); renderThumbs(); }
+    const rn = e.target.closest('[data-rm-new]'); if (rn) { staged.added.splice(+rn.dataset.rmNew, 1); renderThumbs(); }
+    const pk = e.target.closest('[data-pick]'); if (pk) { const inp = m.modal.querySelector('#' + pk.dataset.pick); if (inp) inp.click(); }
+  });
+  f.category.addEventListener('change', sync); f.recur.addEventListener('change', sync); f.date.addEventListener('change', sync);
+  ['#photoPick', '#photoCam'].forEach(s => { const inp = $(s, m.modal); if (inp) inp.addEventListener('change', () => { addFiles(inp.files); inp.value = ''; }); });
+  const del = $('#fDelete', m.modal); if (del) del.addEventListener('click', async () => { if (await deleteItem(item)) m.close(); });
+  sync(); renderThumbs();
+
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('#formErr', m.modal);
+    const bad = (el, msg) => { err.textContent = msg; if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } };
+    $$('[aria-invalid]', f).forEach(x => x.removeAttribute('aria-invalid'));
+    if (staged.busy) return bad(null, 'Please wait, photos are still being prepared.');
+    const name = f.name.value.trim();
+    if (!name) return bad(f.name, 'Please enter a name.');
+    const amount = Calc.parseMoney(f.amount.value, dec);
+    if (amount === null) return bad(f.amount, 'Please enter an amount like ' + (dec ? '12.' + '5'.padEnd(dec, '0') : '1200') + '.');
+    if (!Calc.parseISO(f.date.value)) return bad(f.date, 'Please choose a valid date.');
+    const next = {
+      id: item ? item.id : uid('i'), kind, name: name.slice(0, 80), amount, date: f.date.value, recur: f.recur.value,
+      createdAt: item ? item.createdAt : Date.now()
+    };
+    if (kind === 'income') next.type = type;
+    else {
+      next.category = f.category.value;
+      if (next.category === 'custom') {
+        next.customCategory = f.customCategory.value.trim().slice(0, 40);
+        if (!next.customCategory) return bad(f.customCategory, 'Please name your custom category.');
+      }
+    }
+    const clean = cleanItem(next);
+    if (!clean) return bad(null, 'Something is not right with this item.');
+
+    // Photos: which bill date do they belong to?
+    const isExpense = kind === 'expense';
+    let photoDate = clean.date;
+    if (item && item.recur !== 'once' && clean.recur !== 'once') photoDate = occDate;
+    const puts = [], dels = [];
+    if (isExpense) {
+      staged.added.forEach(a => puts.push({ id: uid('p'), expenseId: clean.id, occDate: photoDate, blob: a.blob, type: a.type, w: a.w, h: a.h, size: a.blob.size, name: a.name, createdAt: Date.now() + puts.length }));
+      staged.removed.forEach(id => dels.push(id));
+      // Now a one-time bill: it has a single date, so all of its photos move to that date.
+      if (item && clean.recur === 'once') {
+        photoList.filter(p => p.expenseId === item.id && p.occDate !== clean.date && !staged.removed.has(p.id))
+          .forEach(p => puts.push(Object.assign({}, p, { occDate: clean.date })));
+      }
+    }
+    const removedRecords = staged.existing.filter(p => staged.removed.has(p.id));
+
+    $('#fSave', m.modal).disabled = true;
+    try {
+      if ((puts.length || dels.length) && !photosAvailable) throw userErr('Photo storage is not available in this browser.');
+      if (puts.length || dels.length) await applyPhotoChanges(puts, dels);
+    } catch (ex) {
+      $('#fSave', m.modal).disabled = false;
+      return bad(null, isQuota(ex) ? STORAGE_FULL : (ex.userMessage || 'Could not save the photos: ' + (ex.message || ex)));
+    }
+    const ns = cloneState();
+    if (item) ns.items = ns.items.map(i => (i.id === item.id ? clean : i)); else ns.items.push(clean);
+    if (!saveState(ns)) {
+      // roll back the photo changes so nothing is half-saved
+      const before = new Map(photoList.map(p => [p.id, p]));   // photo records as they were before this save
+      const restore = removedRecords.concat(puts.filter(p => before.has(p.id)).map(p => before.get(p.id)));
+      const undoNew = puts.filter(p => !before.has(p.id)).map(p => p.id);
+      try { await applyPhotoChanges(restore, undoNew); } catch (_) {}
+      $('#fSave', m.modal).disabled = false;
+      await refreshPhotos();
+      return bad(null, 'Nothing was saved.');
+    }
+    await refreshPhotos();
+    m.close();
+    toast(item ? 'Changes saved.' : (kind === 'income' ? 'Income added.' : 'Expense added.'), 'ok');
+    renderAll();
+  });
+}
+
+async function deleteItem(item) {
+  const count = photoList.filter(p => p.expenseId === item.id).length;
+  let msg = item.recur !== 'once' ? '"' + item.name + '" repeats ' + RECUR_LABEL[item.recur].toLowerCase() + ' — this deletes it and all its repeats.' : 'This deletes "' + item.name + '".';
+  if (count) msg += ' Its ' + count + ' bill photo' + (count > 1 ? 's' : '') + ' will be deleted too.';
+  msg += " This can't be undone.";
+  const ok = await confirmDialog({ title: 'Delete ' + (item.kind === 'income' ? 'income' : 'expense') + '?', message: msg, confirmLabel: count ? 'Delete with photos' : 'Delete', danger: true });
+  if (!ok) return false;
+  const ns = cloneState();
+  ns.items = ns.items.filter(i => i.id !== item.id);
+  if (!saveState(ns)) return false;
+  if (count && photosAvailable) {
+    try { await deletePhotosForExpense(item.id); }
+    catch (e) { toast('The expense was deleted, but its photos could not be removed yet. They will be cleaned up next time.', 'error'); }
+    await refreshPhotos();
+  }
+  toast('Deleted.', 'ok');
+  renderAll();
+  return true;
+}
+
+/* ---------- photo viewer ---------- */
+function openViewer(photos, index) {
+  let i = index;
+  const m = openModal('<div class="modal-head"><h2 id="v-t"></h2><button class="icon-btn glass small" data-close aria-label="Close">' + icon('close') + '</button></div>' +
+    '<div class="viewer-img"><img id="vImg" alt=""></div>' +
+    '<div class="viewer-foot"><div class="date-nav"><button class="icon-btn glass small" id="vPrev" aria-label="Previous photo">' + icon('chevL') + '</button><span class="tiny" id="vCount"></span><button class="icon-btn glass small" id="vNext" aria-label="Next photo">' + icon('chevR') + '</button></div>' +
+    '<div class="btn-row"><a class="btn-lime" id="vDown" style="text-decoration:none">' + icon('download') + 'Download</a><button class="btn-danger" id="vDel">' + icon('trash') + 'Delete</button></div></div>',
+    { cls: 'viewer', labelId: 'v-t' });
+  const show = () => {
+    const p = photos[i], it = state.items.find(x => x.id === p.expenseId);
+    $('#v-t', m.modal).textContent = (it ? it.name + ' · ' + money(it.amount) + ' · ' : '') + fmtDate(p.occDate);
+    const img = $('#vImg', m.modal); img.src = photoUrl(p); img.alt = 'Bill photo' + (it ? ' for ' + it.name : '');
+    const a = $('#vDown', m.modal); a.href = photoUrl(p);
+    const ext = p.type === 'image/png' ? 'png' : p.type === 'image/webp' ? 'webp' : 'jpg';
+    a.download = ((it ? it.name : 'bill').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'bill') + '-' + p.occDate + '-' + (i + 1) + '.' + ext;
+    $('#vCount', m.modal).textContent = (i + 1) + ' / ' + photos.length;
+    $('#vPrev', m.modal).disabled = i === 0; $('#vNext', m.modal).disabled = i === photos.length - 1;
+    $('#vPrev', m.modal).parentElement.style.visibility = photos.length > 1 ? 'visible' : 'hidden';
+  };
+  $('#vPrev', m.modal).addEventListener('click', () => { if (i > 0) { i--; show(); } });
+  $('#vNext', m.modal).addEventListener('click', () => { if (i < photos.length - 1) { i++; show(); } });
+  m.modal.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' && i > 0) { i--; show(); } if (e.key === 'ArrowRight' && i < photos.length - 1) { i++; show(); } });
+  $('#vDel', m.modal).addEventListener('click', async () => {
+    const ok = await confirmDialog({ title: 'Delete this photo?', message: "The photo will be removed from this bill. This can't be undone.", confirmLabel: 'Delete photo', danger: true });
+    if (!ok) return;
+    try { await applyPhotoChanges([], [photos[i].id]); }
+    catch (e) { toast('Could not delete the photo: ' + (e.message || e), 'error'); return; }
+    photos.splice(i, 1);
+    await refreshPhotos();
+    renderAll();
+    toast('Photo deleted.', 'ok');
+    if (!photos.length) { m.close(); return; }
+    if (i >= photos.length) i = photos.length - 1;
+    show();
+  });
+  show();
+}
+
+/* ---------- backup ---------- */
+function blobToDataURL(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); }); }
+function dataURLToBlob(s) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/.exec(s);
+  if (!m) return null;
+  let bin;
+  try { bin = atob(m[2]); } catch (e) { return null; }
+  const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  if (sniffType(u.subarray(0, 16)) !== m[1]) return null;
+  return new Blob([u], { type: m[1] });
+}
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+async function exportBackup() {
+  try {
+    const photos = [];
+    if (photosAvailable) for (const p of await getAllPhotos()) {
+      photos.push({ id: p.id, expenseId: p.expenseId, occDate: p.occDate, type: p.type, w: p.w, h: p.h, name: p.name, createdAt: p.createdAt, data: await blobToDataURL(p.blob) });
+    }
+    const json = JSON.stringify({ app: 'bill-tracker', version: 1, exportedAt: new Date().toISOString(), settings: state.settings, items: state.items, photos });
+    downloadBlob(new Blob([json], { type: 'application/json' }), 'bill-tracker-backup-' + Calc.todayISO() + '.json');
+    toast('Backup exported (' + state.items.length + ' items, ' + photos.length + ' photos).', 'ok');
+  } catch (e) { toast('Export failed: ' + (e.message || e), 'error'); }
+}
+/* Parses and fully checks a backup without touching any stored data. */
+function parseBackup(text) {
+  let d;
+  try { d = JSON.parse(text); } catch (e) { throw userErr("This file isn't a valid backup (it is not JSON)."); }
+  if (!d || d.app !== 'bill-tracker') throw userErr("This file isn't a Bill Tracker backup.");
+  if (d.version !== 1) throw userErr('This backup was made by a different version of the app.');
+  const v = validateData(d);
+  if (!v.ok) throw userErr('This backup is damaged: ' + v.error + '.');
+  if (!Array.isArray(d.photos)) throw userErr('This backup is damaged: the photo list is missing.');
+  const expenseIds = new Set(v.items.filter(i => i.kind === 'expense').map(i => i.id));
+  const photos = [], seen = new Set();
+  d.photos.forEach((p, n) => {
+    const where = 'photo ' + (n + 1);
+    if (!p || typeof p.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(p.id) || seen.has(p.id)) throw userErr('This backup is damaged: ' + where + ' has a bad id.');
+    if (!expenseIds.has(p.expenseId)) throw userErr('This backup is damaged: ' + where + ' belongs to a missing expense.');
+    if (!Calc.parseISO(p.occDate)) throw userErr('This backup is damaged: ' + where + ' has a bad date.');
+    const blob = typeof p.data === 'string' ? dataURLToBlob(p.data) : null;
+    if (!blob) throw userErr('This backup is damaged: ' + where + ' is not a valid picture.');
+    seen.add(p.id);
+    photos.push({ id: p.id, expenseId: p.expenseId, occDate: p.occDate, blob, type: blob.type, w: Number.isFinite(p.w) ? p.w : 0, h: Number.isFinite(p.h) ? p.h : 0, size: blob.size, name: typeof p.name === 'string' ? p.name.slice(0, 100) : 'photo', createdAt: Number.isFinite(p.createdAt) ? p.createdAt : 0 });
+  });
+  return { settings: v.settings, items: v.items, photos, exportedAt: typeof d.exportedAt === 'string' ? d.exportedAt : '' };
+}
+async function importBackupFile(file) {
+  try {
+    if (file.size > 1024 * 1024 * 1024) throw userErr('This file is too large to be a backup.');
+    const b = parseBackup(await file.text());
+    if (b.photos.length && !photosAvailable) throw userErr('This backup has photos, but photo storage is not available in this browser.');
+    const exported = new Date(b.exportedAt);
+    const when = b.exportedAt && !isNaN(exported) ? ' from ' + new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(exported) : '';
+    const ok = await confirmDialog({ title: 'Replace your data?', message: 'This replaces everything now in the app (' + state.items.length + ' items, ' + photoList.length + ' photos) with the backup' + when + ' (' + b.items.length + ' items, ' + b.photos.length + ' photos). This can\'t be undone.', confirmLabel: 'Replace my data', danger: true });
+    if (!ok) return;
+    let oldRaw = null;
+    try { oldRaw = localStorage.getItem(LS_KEY); } catch (_) {}
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ version: 1, settings: b.settings, items: b.items })); }
+    catch (e) { throw userErr((isQuota(e) ? STORAGE_FULL : 'Could not save the backup.') + ' Your current data was not changed.'); }
+    try { if (photosAvailable) await replaceAllPhotos(b.photos); }
+    catch (e) {
+      try { if (oldRaw === null) localStorage.removeItem(LS_KEY); else localStorage.setItem(LS_KEY, oldRaw); } catch (_) {}
+      throw userErr((isQuota(e) ? STORAGE_FULL : 'Could not restore the photos.') + ' Your current data was not changed.');
+    }
+    state = { settings: b.settings, items: b.items };
+    toast('Backup restored: ' + b.items.length + ' items and ' + b.photos.length + ' photos.', 'ok');
+    try { await refreshPhotos(); } catch (e) { console.warn(e); }
+    renderAll();
+  } catch (e) {
+    toast(e.userMessage || ('Import failed: ' + (e.message || e) + '. Your current data was not changed.'), 'error');
+  }
+}
+
+/* ---------- events ---------- */
+function go(page) {
+  if (!isPage(page)) page = 'dashboard';
+  ui.page = page;
+  if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page);
+  renderAll();
+  window.scrollTo(0, 0);
+}
+document.addEventListener('click', e => {
+  if (modalStack.length && !e.target.closest('.modal-backdrop')) return;
+  const pg = e.target.closest('[data-page]');
+  if (pg && !e.target.closest('.modal')) { go(pg.dataset.page); return; }
+  const vw = e.target.closest('[data-view]');
+  if (vw) { ui.view = vw.dataset.view; renderAll(); return; }
+  const a = e.target.closest('[data-action]');
+  if (!a || e.target.closest('.modal')) return;
+  const act = a.dataset.action;
+  if (act === 'prev' || act === 'next') { ui.anchor = Calc.shiftAnchor(ui.view, ui.anchor, act === 'prev' ? -1 : 1); renderAll(); return; }
+  if (act === 'today') { ui.anchor = Calc.todayISO(); renderAll(); return; }
+  if (act === 'add') { openItemForm({ kind: a.dataset.kind || (ui.page === 'income' ? 'income' : 'expense') }); return; }
+  const row = a.closest('.row');
+  const item = row ? state.items.find(i => i.id === row.dataset.id) : null;
+  if (act === 'edit' && item) openItemForm({ item, date: row.dataset.date });
+  else if (act === 'delete' && item) deleteItem(item);
+  else if (act === 'view-photos' && item) { const ph = photosFor(item.id, row.dataset.date).slice(); if (ph.length) openViewer(ph, 0); }
+  else if (act === 'open-photo') {
+    const cards = $$('[data-action="open-photo"]').map(c => photoList.find(p => p.id === c.dataset.photo)).filter(Boolean);
+    const idx = cards.findIndex(p => p.id === a.dataset.photo);
+    if (idx >= 0) openViewer(cards, idx);
+  }
+});
+$('#importFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) importBackupFile(f); e.target.value = ''; });
+window.addEventListener('hashchange', () => { const p = location.hash.slice(1); if (isPage(p) && p !== ui.page) go(p); });
+// Another tab changed the data (edit, import or delete-all): follow it.
+window.addEventListener('storage', async e => {
+  if (e.key !== LS_KEY && e.key !== null) return;
+  if (e.newValue === null || e.key === null) state = { settings: { name: '', currency: 'USD' }, items: [] };
+  if (e.newValue !== null) loadState();
+  try { await refreshPhotos(); } catch (_) {}
+  renderAll();
+});
+
+async function init() {
+  fillIcons(document);
+  const loaded = loadState();
+  const h = location.hash.slice(1); if (isPage(h)) ui.page = h;
+  try { await openDB(); await refreshPhotos(); if (loaded === 'ok') await cleanupOrphanPhotos(); }
+  catch (e) { photosAvailable = false; console.warn('Photo storage unavailable', e); }
+  renderAll();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  document.body.dataset.ready = '1';
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# Backups (contain all your data and photos)
+*backup*.json
+bill-tracker-backup-*.json
+
+# Bill photos and any other pictures
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.heic
+*.heif
+bill-photos/
+photos/
+
+# Secrets
+.env
+.env.*
+
+# Test and tool output
+tests/screenshots/
+tests/output/
+node_modules/
+.claude/settings.local.json
+
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini
